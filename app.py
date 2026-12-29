@@ -1,5 +1,4 @@
-    }
-    location_map = {
+ location_map = {
         int(r["id"]): f'{r["code"]} – {r["name"]}'
         for _, r in locations.iterrows()
     }
