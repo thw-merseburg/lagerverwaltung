@@ -12,7 +12,7 @@ import streamlit as st
 # ---------------------------------------------------------------------
 
 APP_DIR = Path(__file__).parent
-DB_PATH = APP_DIR / "lagerverwaltung_demo.db"
+DB_PATH = APP_DIR / "lagerverwaltung.db"
 
 st.set_page_config(
     page_title="THW Lagerverwaltung | OV Merseburg",
@@ -119,91 +119,19 @@ def init_db():
             """
         )
 
-        # Beispieldaten nur beim ersten Start einspielen.
-        count = con.execute("SELECT COUNT(*) FROM articles").fetchone()[0]
-        if count == 0:
+        # Kategorien als leere Grundstruktur bereitstellen.
+        # Es werden keine Artikel, Geräte, Lagerplätze,
+        # Bestände oder Lagerbewegungen angelegt.
+        category_count = con.execute("SELECT COUNT(*) FROM categories").fetchone()[0]
+        if category_count == 0:
             categories = [
                 "Elektromaterial", "Handwerkzeuge", "Maschinen und Geräte",
                 "Anschlag- und Hebemittel", "Verbrauchsmaterial",
                 "Verkehrssicherung", "Persönliche Schutzausstattung", "Sonstiges",
             ]
-            con.executemany("INSERT INTO categories(name) VALUES (?)", [(x,) for x in categories])
-
-            locations = [
-                ("R01", "Regal 01", None),
-                ("R01-01", "Fachboden 01", "R01"),
-                ("R01-02", "Fachboden 02", "R01"),
-                ("R02", "Regal 02", None),
-                ("S01", "Schrank 01", None),
-                ("L01", "Lagerbereich 01", None),
-            ]
-            loc_ids = {}
-            for code, name, parent_code in locations:
-                parent_id = loc_ids.get(parent_code)
-                cur = con.execute(
-                    "INSERT INTO locations(code, name, parent_id) VALUES (?, ?, ?)",
-                    (code, name, parent_id),
-                )
-                loc_ids[code] = cur.lastrowid
-
-            cat_ids = {
-                row["name"]: row["id"]
-                for row in con.execute("SELECT id, name FROM categories").fetchall()
-            }
-            demo_articles = [
-                ("10001", "Akkuschrauber", "Maschinen und Geräte", "individual", "Gerät", 0,
-                 "Beispielartikel für einzeln verwaltete Geräte."),
-                ("10002", "Kabeltrommel", "Elektromaterial", "individual", "Stück", 0,
-                 "Beispielartikel für einzeln verwaltete Ausrüstung."),
-                ("20001", "Kabelbinder", "Verbrauchsmaterial", "quantity", "Stück", 100,
-                 "Schwarze Kabelbinder, gemischte Größen."),
-                ("20002", "Gewebeklebeband", "Verbrauchsmaterial", "quantity", "Rolle", 5,
-                 "Beispielartikel für Mengenverwaltung."),
-            ]
-            article_ids = {}
-            for number, name, cat, mode, unit, minimum, desc in demo_articles:
-                cur = con.execute(
-                    """INSERT INTO articles
-                       (article_number, name, category_id, tracking_mode, unit,
-                        minimum_stock, description, created_at)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-                    (number, name, cat_ids[cat], mode, unit, minimum, desc, datetime.now().isoformat(timespec="seconds")),
-                )
-                article_ids[number] = cur.lastrowid
-
-            # Einzelgeräte
-            for i in range(1, 4):
-                con.execute(
-                    """INSERT INTO assets
-                       (article_id, asset_number, serial_number, condition, status, location_id)
-                       VALUES (?, ?, ?, 'Einsatzbereit', 'Verfügbar', ?)""",
-                    (article_ids["10001"], f"AG-10001-{i:02d}", f"DEMO-AK-{i:03d}", loc_ids["R01-01"]),
-                )
-            for i in range(1, 3):
-                con.execute(
-                    """INSERT INTO assets
-                       (article_id, asset_number, serial_number, condition, status, location_id)
-                       VALUES (?, ?, ?, 'Einsatzbereit', 'Verfügbar', ?)""",
-                    (article_ids["10002"], f"AG-10002-{i:02d}", f"DEMO-KT-{i:03d}", loc_ids["R02"]),
-                )
-
-            # Mengenartikel
-            con.execute("INSERT INTO stock(article_id, location_id, quantity) VALUES (?, ?, ?)",
-                        (article_ids["20001"], loc_ids["R01-02"], 250))
-            con.execute("INSERT INTO stock(article_id, location_id, quantity) VALUES (?, ?, ?)",
-                        (article_ids["20002"], loc_ids["S01"], 12))
-
-            con.execute(
-                """INSERT INTO bookings
-                   (article_id, location_id, booking_type, quantity, user_name, purpose, created_at)
-                   VALUES (?, ?, 'Zugang', 250, 'Demo-Benutzer', 'Erstbestand', ?)""",
-                (article_ids["20001"], loc_ids["R01-02"], datetime.now().isoformat(timespec="seconds")),
-            )
-            con.execute(
-                """INSERT INTO bookings
-                   (article_id, location_id, booking_type, quantity, user_name, purpose, created_at)
-                   VALUES (?, ?, 'Zugang', 12, 'Demo-Benutzer', 'Erstbestand', ?)""",
-                (article_ids["20002"], loc_ids["S01"], datetime.now().isoformat(timespec="seconds")),
+            con.executemany(
+                "INSERT INTO categories(name) VALUES (?)",
+                [(x,) for x in categories],
             )
 
 
@@ -247,7 +175,7 @@ def sidebar():
         label_visibility="collapsed",
     )
     st.sidebar.divider()
-    st.sidebar.caption("PROTOTYP · ausschließlich Beispieldaten")
+    st.sidebar.caption("PROTOTYP · leere Lagerdatenbank")
     return page
 
 
@@ -593,4 +521,5 @@ elif page == "Einzelgeräte":
     assets_page()
 
 st.divider()
-st.caption("THW Lagerverwaltung · OV Merseburg · Prototyp mit fiktiven Beispieldaten")
+st.caption("THW Lagerverwaltung · OV Merseburg · Prototyp")
+
